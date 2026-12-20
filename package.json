@@ -1,0 +1,30 @@
+{
+  "name": "messenger-connector",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Self-hosted MCP connector: Claude reads your Telegram and WhatsApp chats you allow, and sends only if you turn it on",
+  "license": "MIT",
+  "author": "Azamat Galimzhanov (https://azamat.ai)",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "start": "node src/server.ts",
+    "dev": "node --env-file=.env --watch src/server.ts",
+    "check": "tsc --noEmit && node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@mtcute/node": "0.32.9",
+    "baileys": "7.2.4",
+    "express": "5.3.0",
+    "express-rate-limit": "^8.7.0",
+    "qrcode": "1.5.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.0.0",
+    "@types/qrcode": "^1.5.5",
+    "typescript": "^5.9.3"
+  }
+}

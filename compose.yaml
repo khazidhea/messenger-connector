@@ -1,0 +1,24 @@
+services:
+  connector:
+    image: ghcr.io/khazidhea/messenger-connector:latest
+    restart: unless-stopped
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?}
+      PUBLIC_URL: https://${DOMAIN:?}
+      TIMEZONE: ${TIMEZONE:-Asia/Almaty}
+    volumes:
+      - data:/data
+    stop_grace_period: 15s
+    logging: { options: { max-size: 10m, max-file: "3" } }
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAIN:?} --to connector:8080
+    ports: ["80:80", "443:443"]
+    volumes:
+      - caddy:/data
+    logging: { options: { max-size: 10m, max-file: "3" } }
+volumes:
+  data:
+  caddy:
