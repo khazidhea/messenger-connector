@@ -9,6 +9,7 @@ interface Session {
 }
 
 const DIALOGS = 500;
+const ALL_DIALOGS = 5000;
 const CHATS_FRESH_MS = 30_000;
 const LINK_TIMEOUT_MS = 15 * 60_000;
 const REVOKED = /AUTH_KEY_UNREGISTERED|SESSION_REVOKED|SESSION_EXPIRED|USER_DEACTIVATED|AUTH_KEY_DUPLICATED/;
@@ -103,9 +104,10 @@ export class Telegram implements Messenger {
     this.#linking?.password?.(value);
   }
 
-  async chats(): Promise<Chat[]> {
+  async chats(all = false): Promise<Chat[]> {
+    if (all) return this.#call((client) => readChats(client, ALL_DIALOGS));
     if (this.#chats && Date.now() - this.#chats.at < CHATS_FRESH_MS) return this.#chats.list;
-    const list = await this.#call((client) => readChats(client));
+    const list = await this.#call((client) => readChats(client, DIALOGS));
     this.#chats = { at: Date.now(), list };
     return list;
   }
@@ -185,10 +187,10 @@ export class Telegram implements Messenger {
   }
 }
 
-async function readChats(client: TelegramClient): Promise<Chat[]> {
+async function readChats(client: TelegramClient, limit: number): Promise<Chat[]> {
   const list: Chat[] = [];
   // shortcut: the 500 newest dialogs, page through all of them if someone needs an older chat.
-  for await (const { peer, unreadCount, lastMessage } of client.iterDialogs({ limit: DIALOGS, archived: 'keep' })) {
+  for await (const { peer, unreadCount, lastMessage } of client.iterDialogs({ limit, archived: 'keep' })) {
     list.push({
       id: String(peer.id),
       title: peer.displayName,

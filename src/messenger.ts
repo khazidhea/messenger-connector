@@ -33,7 +33,8 @@ export type LinkState =
 export interface Messenger {
   readonly name: MessengerName;
   readonly state: LinkState;
-  chats(): Promise<Chat[]>;
+  /** `all` goes past the recent ones: the owner picks from every chat. */
+  chats(all?: boolean): Promise<Chat[]>;
   /** From new to old. `before` is a message id from an earlier page. */
   history(chatId: string, options: { limit: number; before?: string; since?: number }): Promise<Message[]>;
   search(query: string, options: { limit: number; chatId?: string; since?: number }): Promise<Message[]>;

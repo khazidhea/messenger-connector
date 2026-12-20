@@ -1,6 +1,6 @@
 # Telegram и WhatsApp для Claude
 
-Коннектор, через который Claude (в том числе Claude Duet) читает вашу переписку в Telegram и WhatsApp. Вы ставите его на свой сервер и сами выбираете, какие чаты ему открыть.
+Коннектор, через который Claude (в том числе Claude Duet) читает вашу переписку в Telegram и WhatsApp. Вы ставите его на свой сервер и сами решаете, какие чаты от него скрыть.
 
 Что можно попросить:
 
@@ -14,7 +14,7 @@
 
 - **WhatsApp подключается неофициально**, как связанное устройство, через библиотеку [Baileys](https://github.com/WhiskeySockets/Baileys). WhatsApp может отключить его, а в редких случаях ограничить номер. Не подключайте номер, без которого встанет работа.
 - **Telegram** подключается через официальный API для клиентов, с вашими собственными ключами. [Условия Telegram](https://core.telegram.org/api/terms) ограничивают использование данных для ИИ. Решение за вами.
-- Открытые чаты прочитает Claude, то есть их текст уйдёт в Anthropic. Собеседники об этом не знают. Не открывайте то, чем не вправе делиться.
+- **Сразу после подключения Claude видит все чаты**, то есть их текст может уйти в Anthropic. Собеседники об этом не знают. Скройте то, чем не вправе делиться, до подключения Claude или включите «Только выбранные».
 - Нужен платный сервер: на Railway это тариф Hobby, $5 в месяц.
 
 ## Установка на Railway
@@ -48,7 +48,7 @@ curl -fsSL https://raw.githubusercontent.com/khazidhea/messenger-connector/main/
 
 1. **Telegram.** На [my.telegram.org/apps](https://my.telegram.org/apps) создайте приложение и скопируйте `api_id` и `api_hash`. Вставьте их в админке и отсканируйте QR-код: Telegram → Настройки → Устройства → Подключить устройство.
 2. **WhatsApp.** Нажмите «Показать QR-код» и отсканируйте его: WhatsApp → Настройки → Связанные устройства. Не закрывайте WhatsApp на телефоне, пока он передаёт историю.
-3. **Чаты.** Нажмите «Выбрать чаты». Сначала закрыты все. Если вам пишут новые клиенты, возьмите режим «Все, кроме отмеченных» и отметьте семью, банки и личное.
+3. **Чаты.** Сразу открыты все, кроме чата Telegram с кодами входа. Найдите поиском семью, банки и личное и скройте их. Или включите «Только выбранные» и откройте нужные чаты. Выбор сохраняется сразу.
 4. **Claude.** В Claude Duet откройте плагины (значок справа вверху) → **Your plugins** → **Add custom connector**. Или на [claude.ai/plugins](https://claude.ai/plugins): **Add** → **Add custom connector**. Вставьте `https://ваш-адрес/mcp`, нажмите **Continue**, затем **Add** и подтвердите паролем администратора.
 
 ## Что умеет Claude
@@ -82,7 +82,7 @@ Node 22.18 или новее. `npm ci`, скопируйте `.env.example` в `
 
 ## English
 
-Self-hosted MCP connector that lets Claude read the Telegram and WhatsApp chats you choose. One container, one volume, OAuth sign-in for claude.ai. All chats are closed and sending is off until you change that in `/admin` (the admin page is in Russian). WhatsApp works through an unofficial linked device and may be disconnected, or rarely restrict your number. Run `ghcr.io/khazidhea/messenger-connector:latest` with `ADMIN_PASSWORD` (12+ characters), `ENCRYPTION_KEY` (32+ characters, never change it), `PUBLIC_URL`, and a volume at `/data`, in a single replica.
+Self-hosted MCP connector that lets Claude read your Telegram and WhatsApp chats. One container, one volume, OAuth sign-in for claude.ai. All chats except Telegram login codes are open from the start: hide chats or switch to an allowlist in `/admin` (the page is in Russian). Sending is off until you turn it on. WhatsApp works through an unofficial linked device and may be disconnected, or rarely restrict your number. Run `ghcr.io/khazidhea/messenger-connector:latest` with `ADMIN_PASSWORD` (12+ characters), `ENCRYPTION_KEY` (32+ characters, never change it), `PUBLIC_URL`, and a volume at `/data`, in a single replica.
 
 Not affiliated with Telegram, WhatsApp or Anthropic.
 

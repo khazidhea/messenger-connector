@@ -126,17 +126,19 @@ test('only Claude gets in, and only with the owner password', async () => {
   assert.equal((await rpc('tools/list')).status, 200);
 });
 
-test('Claude sees only the chats the owner opened', async () => {
-  assert.equal(JSON.parse((await call('list_chats')).text).chats.length, 0, 'closed by default');
-  assert.ok((await call('read_chat', { messenger: 'telegram', chat_id: 'client' })).error);
+test('Claude sees every chat but the hidden ones, or only the chosen ones', async () => {
+  assert.equal(JSON.parse((await call('list_chats')).text).chats.length, 4, 'open by default');
+  assert.ok((await call('read_chat', { messenger: 'telegram', chat_id: '777000' })).error, 'login codes stay closed');
+  store.set('settings', 'access', { mode: 'only', marked: ['telegram:client'], sending: false });
+  assert.deepEqual(gateway.access.shown, ['telegram:client'], 'the choice made in version 0.1 still holds');
 
-  gateway.setAccess({ mode: 'only', marked: ['telegram:client'], sending: false });
+  gateway.setAccess({ mode: 'only', hidden: [], shown: ['telegram:client'], sending: false });
   assert.deepEqual(JSON.parse((await call('list_chats')).text).chats.map((c: any) => `${c.messenger}:${c.chat_id}`), ['telegram:client']);
   assert.match((await call('read_chat', { messenger: 'telegram', chat_id: 'client' })).text, /hello from client/);
   assert.ok((await call('read_chat', { messenger: 'whatsapp', chat_id: 'client' })).error);
   assert.ok((await call('search_messages', { query: 'hello', messenger: 'telegram', chat_id: 'family' })).error);
 
-  gateway.setAccess({ mode: 'except', marked: ['telegram:family', 'whatsapp:family'], sending: false });
+  gateway.setAccess({ mode: 'except', hidden: ['telegram:family', 'whatsapp:family'], shown: [], sending: false });
   const found = await call('search_messages', { query: 'hello' });
   assert.ok(!found.text.includes('family'));
   assert.equal(JSON.parse(found.text).messages.length, 2);
@@ -157,8 +159,9 @@ test('sending is off until the owner turns it on, and has a daily limit', async 
   await assert.rejects(gateway.send('telegram', 'client', 'лишнее'), /Daily limit/);
 });
 
-test('the admin page needs a session, escapes names and saves the choice', async () => {
-  assert.match(await (await fetch(`${origin}/admin/chats`)).text(), /Вход/);
+test('the admin page needs a session and saves the choice', async () => {
+  assert.ok(!(await (await fetch(`${origin}/admin/access`)).text()).includes('client'));
+  assert.equal((await fetch(`${origin}/assets/admin.js`)).status, 200);
   assert.equal((await post('/admin/sending', { sending: 'on' })).status, 401);
 
   const login = await post('/admin/login', { password: PASSWORD });
@@ -167,11 +170,15 @@ test('the admin page needs a session, escapes names and saves the choice', async
   assert.match(set, /SameSite=Strict/);
   const cookie = set.split(';')[0]!;
 
-  const page = await (await fetch(`${origin}/admin/chats`, { headers: { cookie } })).text();
-  assert.ok(page.includes('&#60;b&#62;client') && !page.includes('<b>client'));
-  const form = new URLSearchParams([['mode', 'only'], ['shown', 'telegram:client'], ['shown', 'telegram:family'], ['marked', 'telegram:client'], ['marked', 'whatsapp:forged']]);
-  await fetch(`${origin}/admin/chats`, { method: 'POST', redirect: 'manual', headers: { cookie, origin }, body: form });
-  assert.deepEqual(gateway.access, { mode: 'only', marked: ['telegram:client'], sending: true });
+  const choice = async () => (await (await fetch(`${origin}/admin/access`, { headers: { cookie } })).json()) as any;
+  assert.deepEqual((await choice()).chats.map((chat: any) => chat.key), ['telegram:family', 'whatsapp:family', 'telegram:client', 'whatsapp:client']);
+  assert.equal((await post('/admin/access/mode', { mode: 'only' }, { cookie })).status, 204);
+  assert.equal((await choice()).shown.length, 0, 'the hidden chats do not become the open ones');
+  assert.equal((await post('/admin/access/chat', { list: 'shown', chat: 'telegram:client', listed: 'on' }, { cookie })).status, 204);
+  assert.deepEqual(gateway.access, { mode: 'only', hidden: ['telegram:family', 'whatsapp:family'], shown: ['telegram:client'], sending: true });
+  await post('/admin/access/chat', { list: 'shown', chat: 'telegram:client', listed: 'off' }, { cookie });
+  assert.deepEqual(gateway.access.shown, []);
+  assert.equal((await post('/admin/access/chat', { list: 'mode', chat: 'telegram:client', listed: 'on' }, { cookie })).status, 400);
 
   telegram.state = { status: 'off', error: 'timeout', retry: true };
   const expired = await (await fetch(`${origin}/admin`, { headers: { cookie } })).text();
@@ -182,6 +189,7 @@ test('the admin page needs a session, escapes names and saves the choice', async
   assert.equal((await post('/admin/wipe', { password: 'wrong' }, { cookie })).status, 401);
   assert.equal((await post('/admin/wipe', { password: PASSWORD }, { cookie })).status, 200);
   assert.equal((await rpc('tools/list')).status, 401, 'Claude is cut off');
-  assert.equal(gateway.access.mode, 'only');
+  assert.deepEqual(gateway.access.shown, []);
+  assert.equal(gateway.access.sending, false);
   assert.equal(telegram.state.status, 'off');
 });

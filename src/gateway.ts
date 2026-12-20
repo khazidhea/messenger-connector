@@ -5,14 +5,16 @@ const SENDS_PER_DAY = 50;
 const CHAT_LIMIT = 500;
 
 export interface Access {
-  /** `only`: just the marked chats. `except`: every chat but the marked ones. */
-  mode: 'only' | 'except';
-  marked: string[];
+  /** `except`: every chat but the hidden ones. `only`: just the shown ones. */
+  mode: 'except' | 'only';
+  /** Two lists, so that switching the mode never turns the private chats into the only open ones. */
+  hidden: string[];
+  shown: string[];
   sending: boolean;
 }
 
-// Nothing is readable and nothing can be sent until the owner says so on the admin page.
-const CLOSED: Access = { mode: 'only', marked: [], sending: false };
+// All chats are open from the start, except the one where Telegram sends login codes. Sending is off.
+const DEFAULT: Access = { mode: 'except', hidden: ['telegram:777000'], shown: [], sending: false };
 
 export type FoundChat = Chat & { messenger: MessengerName };
 export type FoundMessage = Message & { messenger: MessengerName };
@@ -28,7 +30,11 @@ export class Gateway {
   }
 
   get access(): Access {
-    return this.#store.get<Access>('settings', 'access') ?? CLOSED;
+    const saved = this.#store.get<Partial<Access> & { marked?: string[] }>('settings', 'access');
+    if (!saved?.marked) return { ...DEFAULT, ...saved };
+    // Version 0.1 kept one list for both modes.
+    const { marked, ...rest } = saved;
+    return { ...DEFAULT, ...rest, ...(saved.mode === 'only' ? { shown: marked } : { hidden: [...DEFAULT.hidden, ...marked] }) };
   }
 
   setAccess(access: Access): void {
@@ -36,7 +42,8 @@ export class Gateway {
   }
 
   allowed(messenger: MessengerName, chatId: string, access = this.access): boolean {
-    return access.marked.includes(chatKey(messenger, chatId)) === (access.mode === 'only');
+    const key = chatKey(messenger, chatId);
+    return access.mode === 'only' ? access.shown.includes(key) : !access.hidden.includes(key);
   }
 
   async chats(options: { messenger?: MessengerName; since?: number; unread?: boolean; query?: string; limit: number }): Promise<FoundChat[]> {
