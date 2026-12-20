@@ -21,11 +21,11 @@ jobs:
         with: { context: ., load: true, tags: "connector:test", cache-from: type=gha, cache-to: "type=gha,mode=max" }
       - name: The image starts, keeps data between restarts and runs as an ordinary user
         run: |
-          docker run -d --name c -p 8080:8080 -v data:/data -e ADMIN_PASSWORD=ci-only-password -e ENCRYPTION_KEY=$(openssl rand -hex 32) -e PUBLIC_URL=http://localhost:8080 connector:test
+          docker run -d --name connector -p 8080:8080 -v data:/data -e ADMIN_PASSWORD=ci-only-password -e ENCRYPTION_KEY=$(openssl rand -hex 32) -e PUBLIC_URL=http://localhost:8080 connector:test
           for i in $(seq 20); do curl -fsS localhost:8080/health && break; sleep 1; done
-          docker restart c && sleep 3 && curl -fsS localhost:8080/health
-          docker logs c
-          test "$(docker exec c stat -c %U /data/connector.db)" = node
+          docker restart connector && sleep 3 && curl -fsS localhost:8080/health
+          docker logs connector
+          test "$(docker exec connector stat -c %U /data/connector.db)" = node
       - if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         uses: docker/login-action@v3
         with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
