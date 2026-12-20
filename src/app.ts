@@ -20,7 +20,7 @@ interface Parts {
   config: Config;
   store: Store;
   gateway: Gateway;
-  telegram: Pick<Telegram, 'state' | 'link' | 'password'>;
+  telegram: Pick<Telegram, 'state' | 'link' | 'password' | 'relink'>;
   whatsapp: Pick<WhatsApp, 'state' | 'link'>;
 }
 
@@ -126,6 +126,10 @@ export function createApp({ config, store, gateway, telegram, whatsapp }: Parts)
   app.get('/admin', async (_req, res) => void res.send(await dashboard()));
 
   app.post('/admin/telegram/link', (req, res) => {
+    if (req.body.retry) {
+      telegram.relink();
+      return res.redirect(303, '/admin#telegram');
+    }
     const id = String(req.body.api_id ?? '').trim();
     const hash = String(req.body.api_hash ?? '').trim();
     if (!/^\d{3,12}$/.test(id) || !/^[0-9a-f]{32}$/i.test(hash)) throw new UserError('Проверьте ключи: api_id — это число, api_hash — 32 символа.');

@@ -24,7 +24,7 @@ export interface Message {
 }
 
 export type LinkState =
-  | { status: 'off'; error?: string }
+  | { status: 'off'; error?: string; retry?: boolean }
   | { status: 'linking'; qr?: string }
   | { status: 'password'; error?: string }
   | { status: 'connecting'; error?: string }

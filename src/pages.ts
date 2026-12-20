@@ -124,6 +124,9 @@ async function telegramPart(state: LinkState): Promise<Html> {
         ? html`<ol><li>Откройте Telegram на телефоне.</li><li>Настройки → Устройства → Подключить устройство.</li><li>Наведите камеру на этот код.</li></ol>${await qr(state.qr)}${cancel('telegram')}`
         : html`<p>Готовлю QR-код…</p>`;
     case 'off':
+      if (state.retry) {
+        return html`<p class="bad" role="alert">${state.error}</p><form method="post" action="/admin/telegram/link"><input type="hidden" name="retry" value="1"><button>Показать новый QR-код</button></form>`;
+      }
       return html`${state.error && html`<p class="bad" role="alert">${state.error}</p>`}<p>Нужны ваши ключи: откройте <a href="https://my.telegram.org/apps" rel="noreferrer">my.telegram.org</a>, войдите и создайте приложение. Скопируйте оттуда api_id и api_hash.</p>
 <form method="post" action="/admin/telegram/link"><label>api_id<input name="api_id" inputmode="numeric" pattern="[0-9]{3,12}" autocomplete="off" required></label>
 <label>api_hash<input name="api_hash" pattern="[0-9a-fA-F]{32}" autocomplete="off" required></label><button>Подключить Telegram</button></form>`;

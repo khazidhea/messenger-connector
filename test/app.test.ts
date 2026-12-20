@@ -36,6 +36,9 @@ class Fake implements Messenger {
     this.state = { status: 'off' };
   }
   link() {}
+  relink() {
+    this.state = { status: 'linking' };
+  }
   password() {}
 }
 
@@ -169,6 +172,12 @@ test('the admin page needs a session, escapes names and saves the choice', async
   const form = new URLSearchParams([['mode', 'only'], ['shown', 'telegram:client'], ['shown', 'telegram:family'], ['marked', 'telegram:client'], ['marked', 'whatsapp:forged']]);
   await fetch(`${origin}/admin/chats`, { method: 'POST', redirect: 'manual', headers: { cookie, origin }, body: form });
   assert.deepEqual(gateway.access, { mode: 'only', marked: ['telegram:client'], sending: true });
+
+  telegram.state = { status: 'off', error: 'timeout', retry: true };
+  const expired = await (await fetch(`${origin}/admin`, { headers: { cookie } })).text();
+  assert.ok(expired.includes('name="retry"') && !expired.includes('name="api_hash"'), 'the keys are not asked for twice');
+  await post('/admin/telegram/link', { retry: '1' }, { cookie });
+  assert.match(await (await fetch(`${origin}/admin`, { headers: { cookie } })).text(), /Готовлю QR-код/);
 
   assert.equal((await post('/admin/wipe', { password: 'wrong' }, { cookie })).status, 401);
   assert.equal((await post('/admin/wipe', { password: PASSWORD }, { cookie })).status, 200);

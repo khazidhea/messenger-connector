@@ -10,7 +10,7 @@ interface Session {
 
 const DIALOGS = 500;
 const CHATS_FRESH_MS = 30_000;
-const LINK_TIMEOUT_MS = 5 * 60_000;
+const LINK_TIMEOUT_MS = 15 * 60_000;
 const REVOKED = /AUTH_KEY_UNREGISTERED|SESSION_REVOKED|SESSION_EXPIRED|USER_DEACTIVATED|AUTH_KEY_DUPLICATED/;
 
 export class Telegram implements Messenger {
@@ -19,6 +19,8 @@ export class Telegram implements Messenger {
   readonly #store: Store;
   #client: TelegramClient | undefined;
   #chats: { at: number; list: Chat[] } | undefined;
+  /** Keys of a login nobody scanned in time, so that the owner need not type them again. */
+  #keys: { apiId: number; apiHash: string } | undefined;
   #linking: { abort: AbortController; password?: (value: string) => void } | undefined;
 
   constructor(store: Store) {
@@ -44,6 +46,12 @@ export class Telegram implements Messenger {
     }
   }
 
+  /** Shows a new QR code after the time ran out, with the same keys. */
+  relink(): void {
+    if (!this.#keys) throw new UserError('Введите api_id и api_hash.');
+    this.link(this.#keys.apiId, this.#keys.apiHash);
+  }
+
   /** Starts a QR login; the code and the password request appear in `state`. */
   link(apiId: number, apiHash: string): void {
     if (this.state.status !== 'off') throw new UserError('Telegram уже подключается или подключён.');
@@ -51,6 +59,7 @@ export class Telegram implements Messenger {
     const abort = new AbortController();
     const timeout = setTimeout(() => abort.abort(new Error('timeout')), LINK_TIMEOUT_MS);
     this.#linking = { abort };
+    this.#keys = undefined;
     this.state = { status: 'linking' };
     let wrongPassword = false;
 
@@ -78,7 +87,9 @@ export class Telegram implements Messenger {
       })
       .catch(async (error) => {
         await client.destroy().catch(() => {});
-        this.state = { status: 'off', error: linkError(error) };
+        const retry = describe(error) === 'timeout';
+        if (retry) this.#keys = { apiId, apiHash };
+        this.state = { status: 'off', error: linkError(error), retry };
       })
       .finally(() => {
         clearTimeout(timeout);
@@ -135,6 +146,7 @@ export class Telegram implements Messenger {
     await this.stop();
     this.#store.clear('telegram');
     this.#chats = undefined;
+    this.#keys = undefined;
     this.state = { status: 'off' };
   }
 
@@ -192,7 +204,7 @@ async function readChats(client: TelegramClient): Promise<Chat[]> {
 function linkError(error: unknown): string {
   const text = describe(error);
   if (/API_ID_INVALID|API_ID_PUBLISHED_FLOOD/.test(text)) return 'Telegram не принял api_id или api_hash. Скопируйте их ещё раз с my.telegram.org.';
-  if (text === 'timeout') return 'Время вышло. Начните подключение заново.';
+  if (text === 'timeout') return 'Код не отсканировали за 15 минут.';
   if (text === 'stopped') return 'Подключение отменено.';
   if (/FLOOD_WAIT/.test(text)) return 'Слишком много попыток. Telegram просит подождать, попробуйте позже.';
   console.error('telegram: link failed:', text);
