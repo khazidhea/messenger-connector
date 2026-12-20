@@ -1,4 +1,4 @@
-FROM node:24-slim
+FROM node:25-slim
 ENV NODE_ENV=production DATA_DIR=/data PORT=8080 NODE_OPTIONS=--disable-warning=ExperimentalWarning
 WORKDIR /app
 COPY package.json package-lock.json ./
