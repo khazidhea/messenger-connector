@@ -101,7 +101,7 @@ ${
 <p>Отправка сообщений: ${access.sending ? html`<span class="good">включена</span>` : 'выключена'}.</p>
 <form method="post" action="/admin/sending"><input type="hidden" name="sending" value="${access.sending ? 'off' : 'on'}"><button class="quiet">${access.sending ? 'Выключить отправку' : 'Включить отправку'}</button></form>
 <p class="soft" style="margin:12px 0 0">Пока отправка выключена, Claude готовит ответы, а отправляете вы. Если включите, поставьте для «Отправить сообщение» в настройках коннектора Claude режим «Always ask».</p></section>
-<section id="claude"><h2>Claude</h2>${data.claude ? html`<p class="good">Подключён</p>` : html`<p>Откройте <a href="https://claude.ai/customize/connectors" rel="noreferrer">настройки коннекторов Claude</a>, нажмите «Add custom connector» и вставьте адрес:</p>`}
+<section id="claude"><h2>Claude</h2>${data.claude ? html`<p class="good">Подключён</p>` : html`<p>Откройте <a href="https://claude.ai/plugins" rel="noreferrer">плагины Claude</a>, нажмите «Add» → «Add custom connector» и вставьте адрес:</p>`}
 <p><code>${data.mcpUrl}</code></p>${data.claude && html`<form method="post" action="/admin/claude/revoke"><button class="quiet">Отключить Claude</button></form>`}</section>
 <section id="wipe"><h2>Удалить всё</h2><p class="soft">Выйдет из Telegram и WhatsApp, отключит Claude и сотрёт данные с сервера. Вашу переписку в телефоне это не тронет.</p>
 <form method="post" action="/admin/wipe"><label>Пароль администратора<input type="password" name="password" autocomplete="current-password" required></label><button class="danger">Удалить всё</button></form></section>

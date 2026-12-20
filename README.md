@@ -19,20 +19,16 @@
 
 ## Установка на Railway
 
-1. Зарегистрируйтесь на [railway.com](https://railway.com).
-2. Создайте проект: **New Project → Docker Image**, образ `ghcr.io/khazidhea/messenger-connector:latest`.
-3. В сервисе откройте **Variables** и добавьте:
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/pYBPdN?referralCode=8Y9LOz&utm_medium=integration&utm_source=template&utm_campaign=generic)
 
-   | Переменная | Значение |
-   |---|---|
-   | `ADMIN_PASSWORD` | придумайте пароль от 12 символов |
-   | `ENCRYPTION_KEY` | случайная строка от 32 символов. После первого запуска не меняйте |
-   | `PORT` | `8080` |
-   | `TIMEZONE` | ваш часовой пояс, например `Asia/Almaty` |
+1. Нажмите кнопку, войдите в Railway и выберите **Deploy**.
+2. Откройте **Configure**. В поле `ADMIN_PASSWORD` придумайте пароль от 12 символов, сохраните его у себя и нажмите **Save Config**. Остальное уже заполнено.
+3. Нажмите **Deploy** и подождите пару минут, пока у сервиса не появится **Online**.
+4. Откройте сервис и скопируйте адрес на `up.railway.app`. Админка лежит по этому адресу с `/admin` на конце.
 
-4. Правой кнопкой по сервису → **Attach Volume**, путь `/data`. Без диска вход слетит при каждом обновлении.
-5. **Settings → Networking → Generate Domain**, порт `8080`.
-6. Нажмите **Deploy**. Через минуту откройте `https://ваш-адрес/admin`.
+Забыли пароль: он лежит в сервисе на вкладке **Variables**. `ENCRYPTION_KEY` там же, не меняйте его: без него сохранённый вход не прочитать.
+
+Railway обновляет коннектор сам, ночью. Кнопка содержит реферальную ссылку автора.
 
 Сервис должен работать в одном экземпляре: две копии с одним входом WhatsApp отключат друг друга.
 
@@ -53,7 +49,7 @@ curl -fsSL https://raw.githubusercontent.com/khazidhea/messenger-connector/main/
 1. **Telegram.** На [my.telegram.org/apps](https://my.telegram.org/apps) создайте приложение и скопируйте `api_id` и `api_hash`. Вставьте их в админке и отсканируйте QR-код: Telegram → Настройки → Устройства → Подключить устройство.
 2. **WhatsApp.** Нажмите «Показать QR-код» и отсканируйте его: WhatsApp → Настройки → Связанные устройства. Не закрывайте WhatsApp на телефоне, пока он передаёт историю.
 3. **Чаты.** Нажмите «Выбрать чаты». Сначала закрыты все. Если вам пишут новые клиенты, возьмите режим «Все, кроме отмеченных» и отметьте семью, банки и личное.
-4. **Claude.** В [настройках коннекторов](https://claude.ai/customize/connectors) нажмите «Add custom connector», вставьте `https://ваш-адрес/mcp` и подтвердите паролем администратора.
+4. **Claude.** В Claude Duet откройте плагины (значок справа вверху) → **Your plugins** → **Add custom connector**. Или на [claude.ai/plugins](https://claude.ai/plugins): **Add** → **Add custom connector**. Вставьте `https://ваш-адрес/mcp`, нажмите **Continue**, затем **Add** и подтвердите паролем администратора.
 
 ## Что умеет Claude
 
