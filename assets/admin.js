@@ -80,6 +80,7 @@ async function picker(root) {
   let found = [];
   let at = 0;
   let timer;
+  let asking = false;
 
   const plain = (text) => text.toLocaleLowerCase('ru').replaceAll('ё', 'е');
   const digits = (text) => text.replace(/\D/g, '');
@@ -137,15 +138,16 @@ async function picker(root) {
   function searchOlder() {
     clearTimeout(timer);
     const query = input.value.trim();
-    if (query.length < 2) return;
+    asking = query.length > 1;
+    if (!asking) return;
     timer = setTimeout(async () => {
       const answer = await fetch(`/admin/access/find?${new URLSearchParams({ q: query })}`).catch(() => undefined);
-      if (!answer?.ok) return;
       const known = new Set(state.chats.map((chat) => chat.key));
-      const older = (await answer.json()).filter((chat) => !known.has(chat.key));
-      if (!older.length) return;
+      const older = answer?.ok ? (await answer.json()).filter((chat) => !known.has(chat.key)) : [];
       state.chats.push(...older.map((chat) => ({ ...chat, plain: plain(chat.title) })));
-      if (input.value.trim() !== query || pop.hidden) return;
+      if (input.value.trim() !== query) return;
+      asking = false;
+      if (pop.hidden) return;
       const keep = at;
       search();
       move(keep);
@@ -167,7 +169,7 @@ async function picker(root) {
       return option;
     });
     pop.replaceChildren(...options);
-    if (!found.length) pop.append(make('p', '', state.chats.length ? 'Такого чата нет' : 'Чатов пока нет'));
+    if (!found.length) pop.append(make('p', '', asking ? 'Ищу…' : state.chats.length ? 'Такого чата нет' : 'Чатов пока нет'));
     if (found.length > SHOWN) pop.append(make('p', '', `Ещё ${found.length - SHOWN}. Уточните запрос`));
     if (options.length) input.setAttribute('aria-activedescendant', `o-${at}`);
     else input.removeAttribute('aria-activedescendant');
@@ -242,9 +244,9 @@ async function picker(root) {
   input.onfocus = () => open(true);
   input.onclick = () => open(true);
   input.oninput = () => {
+    searchOlder();
     if (pop.hidden) open(true);
     else search();
-    searchOlder();
   };
   input.onkeydown = (event) => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
