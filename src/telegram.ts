@@ -1,4 +1,4 @@
-import { MemoryStorage, TelegramClient, type Message as TgMessage, type Peer } from '@mtcute/node';
+import { MemoryStorage, PeersIndex, TelegramClient, parsePeer, type Message as TgMessage, type Peer } from '@mtcute/node';
 import { UserError, describe, type Chat, type LinkState, type Message, type Messenger } from './messenger.ts';
 import type { Store } from './store.ts';
 
@@ -9,7 +9,6 @@ interface Session {
 }
 
 const DIALOGS = 500;
-const ALL_DIALOGS = 5000;
 const CHATS_FRESH_MS = 30_000;
 const LINK_TIMEOUT_MS = 15 * 60_000;
 const REVOKED = /AUTH_KEY_UNREGISTERED|SESSION_REVOKED|SESSION_EXPIRED|USER_DEACTIVATED|AUTH_KEY_DUPLICATED/;
@@ -104,12 +103,17 @@ export class Telegram implements Messenger {
     this.#linking?.password?.(value);
   }
 
-  async chats(all = false): Promise<Chat[]> {
-    if (all) return this.#call((client) => readChats(client, ALL_DIALOGS));
+  async chats(): Promise<Chat[]> {
     if (this.#chats && Date.now() - this.#chats.at < CHATS_FRESH_MS) return this.#chats.list;
-    const list = await this.#call((client) => readChats(client, DIALOGS));
+    const list = await this.#call((client) => readChats(client));
     this.#chats = { at: Date.now(), list };
     return list;
+  }
+
+  async find(query: string): Promise<Chat[]> {
+    const found = await this.#call((client) => client.call({ _: 'contacts.search', q: query, limit: 50 }));
+    const peers = PeersIndex.from(found);
+    return found.myResults.map((peer) => ({ ...toChat(parsePeer(peer, peers)), unread: 0 }));
   }
 
   async history(chatId: string, options: { limit: number; before?: string; since?: number }): Promise<Message[]> {
@@ -187,15 +191,12 @@ export class Telegram implements Messenger {
   }
 }
 
-async function readChats(client: TelegramClient, limit: number): Promise<Chat[]> {
+async function readChats(client: TelegramClient): Promise<Chat[]> {
   const list: Chat[] = [];
-  // shortcut: the 500 newest dialogs, page through all of them if someone needs an older chat.
-  for await (const { peer, unreadCount, lastMessage } of client.iterDialogs({ limit, archived: 'keep' })) {
+  // shortcut: the 500 newest dialogs. Telegram answers a longer scan with FLOOD_WAIT; `find` reaches the rest.
+  for await (const { peer, unreadCount, lastMessage } of client.iterDialogs({ limit: DIALOGS, archived: 'keep' })) {
     list.push({
-      id: String(peer.id),
-      title: peer.displayName,
-      kind: kind(peer),
-      link: chatLink(peer),
+      ...toChat(peer),
       unread: unreadCount,
       lastMessageAt: lastMessage ? seconds(lastMessage.date) : undefined,
     });
@@ -215,6 +216,10 @@ function linkError(error: unknown): string {
 
 function seconds(date: Date): number {
   return Math.floor(date.getTime() / 1000);
+}
+
+function toChat(peer: Peer): Omit<Chat, 'unread'> {
+  return { id: String(peer.id), title: peer.displayName, kind: kind(peer), link: chatLink(peer) };
 }
 
 function kind(peer: Peer): Chat['kind'] {

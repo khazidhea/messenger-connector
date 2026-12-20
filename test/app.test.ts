@@ -21,6 +21,9 @@ class Fake implements Messenger {
   async chats(): Promise<Chat[]> {
     return ['client', 'family'].map((id, i) => ({ id, title: `<b>${id}</b>`, kind: 'person', unread: 0, lastMessageAt: 1_766_000_000 + i }));
   }
+  async find(query: string): Promise<Chat[]> {
+    return [{ id: `old-${query}`, title: query, kind: 'person', unread: 0 }];
+  }
   async history(chatId: string): Promise<Message[]> {
     return [{ id: '1', chatId, chatTitle: chatId, ts: 1_766_000_000, from: chatId, outgoing: false, text: `hello from ${chatId}` }];
   }
@@ -178,6 +181,10 @@ test('the admin page needs a session and saves the choice', async () => {
   assert.deepEqual(gateway.access, { mode: 'only', hidden: ['telegram:family', 'whatsapp:family'], shown: ['telegram:client'], sending: true });
   await post('/admin/access/chat', { list: 'shown', chat: 'telegram:client', listed: 'off' }, { cookie });
   assert.deepEqual(gateway.access.shown, []);
+  const [old] = (await (await fetch(`${origin}/admin/access/find?q=Анна`, { headers: { cookie } })).json()) as any;
+  await post('/admin/access/chat', { list: 'shown', chat: old.key, title: old.title, kind: old.kind, listed: 'on' }, { cookie });
+  assert.ok((await choice()).chats.some((chat: any) => chat.key === 'telegram:old-Анна' && chat.title === 'Анна'), 'an old chat in the list keeps its name');
+  await post('/admin/access/chat', { list: 'shown', chat: old.key, listed: 'off' }, { cookie });
   assert.equal((await post('/admin/access/chat', { list: 'mode', chat: 'telegram:client', listed: 'on' }, { cookie })).status, 400);
 
   telegram.state = { status: 'off', error: 'timeout', retry: true };

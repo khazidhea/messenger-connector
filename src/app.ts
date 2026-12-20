@@ -6,9 +6,9 @@ import express, { type Express, type NextFunction, type Request, type Response }
 import { rateLimit } from 'express-rate-limit';
 import { ClaudeAuth, samePassword, token } from './auth.ts';
 import type { Config } from './config.ts';
-import { chatKey, type Gateway } from './gateway.ts';
+import { LOGIN_CODES, chatKey, type Gateway } from './gateway.ts';
 import { createMcp } from './mcp.ts';
-import { UserError, describe } from './messenger.ts';
+import { UserError, describe, type Chat, type MessengerName } from './messenger.ts';
 import { connectPage, dashboardPage, loginPage, messagePage } from './pages.ts';
 import type { Store } from './store.ts';
 import type { Telegram } from './telegram.ts';
@@ -155,19 +155,26 @@ export function createApp({ config, store, gateway, telegram, whatsapp }: Parts)
     });
   }
 
-  // The chat picker on the page (assets/admin.js) talks to these three.
+  // The chat picker on the page (assets/admin.js) talks to these four.
+  type Listed = Pick<Chat, 'title' | 'kind'> & { key: string; messenger: MessengerName };
+  const toListed = (messenger: MessengerName, { id, title, kind }: Chat): Listed => ({ key: chatKey(messenger, id), title, kind, messenger });
   app.get('/admin/access', async (_req, res) => {
     const ready = Object.values(gateway.messengers).filter((messenger) => messenger.state.status === 'on');
-    const chats = (await Promise.all(ready.map(async (messenger) => (await messenger.chats(true)).map((chat) => ({ ...chat, messenger: messenger.name }))))).flat();
+    const recent = (await Promise.all(ready.map(async (messenger) => (await messenger.chats()).map((chat) => ({ name: messenger.name, chat }))))).flat();
+    const chats = recent.sort((a, b) => (b.chat.lastMessageAt ?? 0) - (a.chat.lastMessageAt ?? 0)).map(({ name, chat }) => toListed(name, chat));
     const { mode, hidden, shown } = gateway.access;
-    res.json({
-      mode,
-      hidden,
-      shown,
-      chats: chats
-        .sort((a, b) => (b.lastMessageAt ?? 0) - (a.lastMessageAt ?? 0))
-        .map(({ id, title, kind, messenger }) => ({ key: chatKey(messenger, id), title, kind, messenger })),
-    });
+    // Chats in the lists that are too old to be among the recent ones.
+    const known = new Set(chats.map(({ key }) => key));
+    for (const key of new Set([...hidden, ...shown])) {
+      const label = known.has(key) ? undefined : (store.get<Listed>('labels', key) ?? (key === LOGIN_CODES && { key, title: 'Telegram', kind: 'person' as const, messenger: 'telegram' as const }));
+      if (label) chats.push(label);
+    }
+    res.json({ mode, hidden, shown, chats });
+  });
+  app.get('/admin/access/find', async (req, res) => {
+    const query = String(req.query.q ?? '').trim().slice(0, 100);
+    const ready = Object.values(gateway.messengers).filter((messenger) => messenger.state.status === 'on');
+    res.json((await Promise.all(ready.map(async (messenger) => ((await messenger.find?.(query)) ?? []).map((chat) => toListed(messenger.name, chat))))).flat());
   });
   app.post('/admin/access/mode', (req, res) => {
     const { mode } = req.body;
@@ -178,6 +185,10 @@ export function createApp({ config, store, gateway, telegram, whatsapp }: Parts)
   app.post('/admin/access/chat', (req, res) => {
     const { list, chat, listed } = req.body;
     if ((list !== 'hidden' && list !== 'shown') || typeof chat !== 'string' || !/^(telegram|whatsapp):./.test(chat)) return void res.status(400).end();
+    if (listed === 'on') {
+      const kind = req.body.kind === 'group' || req.body.kind === 'channel' ? req.body.kind : 'person';
+      store.set('labels', chat, { key: chat, title: String(req.body.title ?? ''), kind, messenger: chat.startsWith('telegram:') ? 'telegram' : 'whatsapp' } satisfies Listed);
+    }
     const access = gateway.access;
     const others = access[list as 'hidden' | 'shown'].filter((key) => key !== chat);
     gateway.setAccess({ ...access, [list]: listed === 'on' ? [...others, chat] : others });

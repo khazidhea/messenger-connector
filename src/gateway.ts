@@ -13,8 +13,9 @@ export interface Access {
   sending: boolean;
 }
 
-// All chats are open from the start, except the one where Telegram sends login codes. Sending is off.
-const DEFAULT: Access = { mode: 'except', hidden: ['telegram:777000'], shown: [], sending: false };
+/** The chat where Telegram sends login codes: the only one closed from the start. */
+export const LOGIN_CODES = 'telegram:777000';
+const DEFAULT: Access = { mode: 'except', hidden: [LOGIN_CODES], shown: [], sending: false };
 
 export type FoundChat = Chat & { messenger: MessengerName };
 export type FoundMessage = Message & { messenger: MessengerName };
