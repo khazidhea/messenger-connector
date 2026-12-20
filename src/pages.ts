@@ -40,9 +40,10 @@ button.quiet{color:var(--text);background:transparent;border:1px solid var(--lin
 .qr{width:264px;max-width:100%;background:#fff;border-radius:10px;margin:0 0 12px}.qr svg{display:block;width:100%;height:auto}form{margin:0}.actions{display:flex;gap:10px;flex-wrap:wrap}
 `;
 
+// The refresh names its URL: on /admin#whatsapp a browser would only jump to the anchor and never reload.
 function page(title: string, body: Html, refresh?: number): string {
   return html`<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex">${refresh !== undefined && html`<meta http-equiv="refresh" content="${refresh}">`}<title>${title}</title><style>${new Html(STYLE)}</style></head>
+<meta name="robots" content="noindex">${refresh !== undefined && html`<meta http-equiv="refresh" content="${refresh};url=/admin">`}<title>${title}</title><style>${new Html(STYLE)}</style></head>
 <body><main><h1>${title}</h1>${body}</main></body></html>`.text;
 }
 

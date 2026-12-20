@@ -177,7 +177,7 @@ test('the admin page needs a session, escapes names and saves the choice', async
   const expired = await (await fetch(`${origin}/admin`, { headers: { cookie } })).text();
   assert.ok(expired.includes('name="retry"') && !expired.includes('name="api_hash"'), 'the keys are not asked for twice');
   await post('/admin/telegram/link', { retry: '1' }, { cookie });
-  assert.match(await (await fetch(`${origin}/admin`, { headers: { cookie } })).text(), /Готовлю QR-код/);
+  assert.match(await (await fetch(`${origin}/admin`, { headers: { cookie } })).text(), /url=\/admin"[\s\S]*Готовлю QR-код/);
 
   assert.equal((await post('/admin/wipe', { password: 'wrong' }, { cookie })).status, 401);
   assert.equal((await post('/admin/wipe', { password: PASSWORD }, { cookie })).status, 200);
