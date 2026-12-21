@@ -24,8 +24,7 @@ document.addEventListener('click', async (event) => {
 const links = $('#links');
 if (links) {
   const seen = new Map([...links.children].map((row) => [row.id, row.outerHTML]));
-  const look = async () => {
-    if (!links.hasAttribute('data-poll')) return;
+  const refresh = async () => {
     try {
       const text = await (await fetch('/admin')).text();
       const next = $('#links', new DOMParser().parseFromString(text, 'text/html'));
@@ -39,9 +38,21 @@ if (links) {
     } catch {
       // The server is restarting; the next look will find it.
     }
+  };
+  const look = async () => {
+    if (!links.hasAttribute('data-poll')) return;
+    await refresh();
     setTimeout(look, 3000);
   };
   setTimeout(look, 3000);
+  // Claude is connected in another tab or window: the owner sees it on coming back, or within half a minute.
+  const quiet = async () => {
+    if (document.hidden || links.hasAttribute('data-poll')) return;
+    await refresh();
+    if (links.hasAttribute('data-poll')) setTimeout(look, 3000);
+  };
+  document.addEventListener('visibilitychange', quiet);
+  setInterval(quiet, 30000);
 }
 
 const WORDS = {

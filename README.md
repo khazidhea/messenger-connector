@@ -1,5 +1,7 @@
 # Telegram и WhatsApp для Claude
 
+by [azamat.ai](https://azamat.ai/ru/?utm_source=connector)
+
 Коннектор, через который Claude (в том числе Claude Duet) читает вашу переписку в Telegram и WhatsApp. Вы ставите его на свой сервер и сами решаете, какие чаты от него скрыть.
 
 Что можно попросить:

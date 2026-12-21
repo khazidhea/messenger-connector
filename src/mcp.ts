@@ -21,7 +21,7 @@ const since = z
 const READ = { readOnlyHint: true, openWorldHint: false };
 
 export function createMcp(gateway: Gateway, timezone: string): McpServer {
-  const server = new McpServer({ name: 'messenger-connector', title: 'Telegram и WhatsApp', version: '0.1.0' }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: 'messenger-connector', title: 'Telegram и WhatsApp', version: '0.1.0', websiteUrl: 'https://github.com/khazidhea/messenger-connector' }, { instructions: INSTRUCTIONS });
   const reply = (body: object) => ({ now: localTime(Date.now() / 1000), timezone, ...body });
 
   server.registerTool(

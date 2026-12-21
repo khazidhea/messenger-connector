@@ -31,7 +31,8 @@ svg{display:block;flex:none}
 
 main{width:min(100% - 32px,640px);margin:0 auto;padding:40px 0 64px}
 header{display:flex;align-items:center;gap:12px;margin-bottom:32px}
-header h1{flex:1}
+header .title{flex:1}
+.by{margin-top:2px;font-size:13px;color:var(--muted)}.by a{color:inherit}
 header img,.gate img{display:block;border-radius:22%}
 .block{margin-top:36px}
 .block>h2{margin-bottom:12px}

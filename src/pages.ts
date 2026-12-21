@@ -44,7 +44,7 @@ function page(title: string, body: Html, waiting = false): string {
 }
 
 function gate(title: string, body: Html): string {
-  return page(title, html`<main class="gate"><img src="/assets/icon.png" width="48" height="48" alt=""><h1>${title}</h1>${body}</main>`);
+  return page(title, html`<main class="gate"><img src="/assets/icon.png" width="48" height="48" alt=""><h1>${title}</h1>${body}<p class="by">by <a href="https://azamat.ai/ru/?utm_source=connector">azamat.ai</a></p></main>`);
 }
 
 const passwordField = html`<label>Пароль администратора<input type="password" name="password" autocomplete="current-password" required autofocus></label>`;
@@ -93,7 +93,7 @@ export async function dashboardPage(data: Dashboard): Promise<string> {
   const on = [data.telegram.status === 'on' && 'telegram', data.whatsapp.status === 'on' && 'whatsapp'].filter(Boolean).join(' ');
   return page(
     'Telegram и WhatsApp для Claude',
-    html`<main><header><img src="/assets/icon.png" width="32" height="32" alt=""><h1>Telegram и WhatsApp для Claude</h1><form method="post" action="/admin/logout"><button class="ghost">Выйти</button></form></header>
+    html`<main><header><img src="/assets/icon.png" width="32" height="32" alt=""><div class="title"><h1>Telegram и WhatsApp для Claude</h1><p class="by">by <a href="https://azamat.ai/ru/?utm_source=connector">azamat.ai</a></p></div><form method="post" action="/admin/logout"><button class="ghost">Выйти</button></form></header>
 ${data.error && html`<p class="alert" role="alert">${data.error}</p>`}
 <div class="panel" id="links" data-on="${on}" ${waiting && new Html('data-poll')}>${await telegramRow(data.telegram)}${await whatsappRow(data.whatsapp, data.savedMessages)}${claudeRow(data.claude, data.mcpUrl)}</div>
 ${on && chatsBlock(access)}
@@ -101,7 +101,7 @@ ${on && chatsBlock(access)}
 <form method="post" action="/admin/sending"><input type="hidden" name="sending" value="${access.sending ? 'off' : 'on'}"><button class="switch" role="switch" aria-checked="${String(access.sending)}" aria-label="Отправка сообщений"></button></form></div></section>
 <section class="block panel" id="wipe"><details class="row"><summary class="head"><div><h2>Удалить всё</h2><p>Отключить мессенджеры и Claude, стереть данные с сервера</p></div><span class="btn quiet">Удалить</span></summary>
 <div class="body wide"><form method="post" action="/admin/wipe"><label>Пароль администратора<input type="password" name="password" autocomplete="current-password" required></label><button class="danger">Удалить всё</button></form><p class="muted">Переписка в телефоне останется.</p></div></details></section>
-<footer>Сделано в <a href="https://azamat.ai/ru/">azamat.ai</a> · <a href="https://github.com/khazidhea/messenger-connector">Код на GitHub</a></footer></main>`,
+<footer><a href="https://github.com/khazidhea/messenger-connector">Код на GitHub</a></footer></main>`,
     waiting,
   );
 }
