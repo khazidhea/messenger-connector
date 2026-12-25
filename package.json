@@ -15,7 +15,7 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.3",
     "@mtcute/node": "0.32.9",
-    "baileys": "7.2.4",
+    "baileys": "7.3.0",
     "express": "5.3.0",
     "express-rate-limit": "^8.7.0",
     "qrcode": "1.5.4",
